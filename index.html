@@ -468,30 +468,34 @@
         <div class="grid-2">
           <div class="field">
             <label for="companySelect">কোম্পানি (Company) <span class="req">*</span></label>
-            <select id="companySelect" required onchange="onCompanyChange()">
-              <option value="">-- কোম্পানি সিলেক্ট করুন --</option>
-            </select>
+
+            <input type="text" id="companySelect" list="companyList" autocomplete="off" placeholder="-- কোম্পানি সিলেক্ট / টাইপ করুন --" required onchange="onCompanyChange()">
+
+            <datalist id="companyList"></datalist>
           </div>
 
           <div class="field">
             <label for="voucherDate">তারিখ (Voucher Date) <span class="req">*</span></label>
-            <input type="date" id="voucherDate" required>
+
+            <input type="date" id="voucherDate" min="2020-01-01" max="2035-12-31" required>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="field">
             <label for="segmentSelect">শাখা / অফিস / জাহাজ (Branch / Unit) <span class="req">*</span></label>
-            <select id="segmentSelect" required onchange="onSegmentChange()">
-              <option value="">-- আগে কোম্পানি সিলেক্ট করুন --</option>
-            </select>
+
+            <input type="text" id="segmentSelect" list="segmentList" autocomplete="off" placeholder="-- শাখা / ইউনিট সিলেক্ট / টাইপ করুন --" required onchange="onSegmentChange()">
+
+            <datalist id="segmentList"></datalist>
           </div>
 
           <div class="field">
             <label for="employeeSelect">কর্মীর নাম ও আইডি (Employee) <span class="req">*</span></label>
-            <select id="employeeSelect" required onchange="onEmployeeChange()">
-              <option value="">-- আগে শাখা/ইউনিট সিলেক্ট করুন --</option>
-            </select>
+
+            <input type="text" id="employeeSelect" list="employeeList" autocomplete="off" placeholder="-- কর্মীর নাম সিলেক্ট / টাইপ করুন --" required onchange="onEmployeeChange()">
+
+            <datalist id="employeeList"></datalist>
           </div>
         </div>
 
@@ -642,9 +646,15 @@
       if (isSubmitting) return;
       clearSavedStaffPin("নতুন Staff PIN লিখে Unlock / লোড করুন।", false);
       document.getElementById("dirStatus").textContent = "Staff PIN অপেক্ষমাণ...";
-      document.getElementById("companySelect").innerHTML = '<option value="">-- কোম্পানি সিলেক্ট করুন --</option>';
-      document.getElementById("segmentSelect").innerHTML = '<option value="">-- আগে কোম্পানি সিলেক্ট করুন --</option>';
-      document.getElementById("employeeSelect").innerHTML = '<option value="">-- আগে শাখা/ইউনিট সিলেক্ট করুন --</option>';
+
+      document.getElementById("companySelect").value = "";
+      const cList = document.getElementById("companyList"); if (cList) cList.innerHTML = "";
+
+      document.getElementById("segmentSelect").value = "";
+      const sList = document.getElementById("segmentList"); if (sList) sList.innerHTML = "";
+
+      document.getElementById("employeeSelect").value = "";
+      const eList = document.getElementById("employeeList"); if (eList) eList.innerHTML = "";
       document.getElementById("empSlInput").value = "";
       document.getElementById("empDesigInput").value = "";
       const inp = document.getElementById("staffPinInput");
@@ -861,14 +871,17 @@
       if (!directoryData) return;
       const compSel = document.getElementById("companySelect");
       const prevVal = compSel.value;
-      compSel.innerHTML = '<option value="">-- কোম্পানি সিলেক্ট করুন --</option>';
+
+      const compList = document.getElementById("companyList");
+      if (compList) compList.innerHTML = "";
 
       const companies = directoryData.companies || Object.keys(directoryData.companyUnitMap || {});
       companies.forEach(function(c) {
         const opt = document.createElement("option");
         opt.value = c;
         opt.textContent = c;
-        compSel.appendChild(opt);
+
+        if (compList) compList.appendChild(opt);
       });
 
       if (prevVal && companies.indexOf(prevVal) !== -1) {
@@ -886,25 +899,42 @@
       const segSel = document.getElementById("segmentSelect");
       const empSel = document.getElementById("employeeSelect");
       const prevSeg = segSel.value;
-      segSel.innerHTML = '<option value="">-- শাখা / ইউনিট সিলেক্ট করুন --</option>';
-      empSel.innerHTML = '<option value="">-- আগে শাখা/ইউনিট সিলেক্ট করুন --</option>';
+
+      const segList = document.getElementById("segmentList");
+      if (segList) segList.innerHTML = "";
+      segSel.value = "";
+
+      const empList = document.getElementById("employeeList");
+      if (empList) empList.innerHTML = "";
+      empSel.value = "";
       document.getElementById("empSlInput").value = "";
       document.getElementById("empDesigInput").value = "";
 
       if (!directoryData || !company) return;
 
-      const matchedSegments = (directoryData.segments || []).filter(function(s) {
-        return String(s.company || "").toLowerCase() === company.toLowerCase();
-      });
 
-      matchedSegments.forEach(function(seg) {
+      const standardOffices = ["Dhaka Office", "Chittagong Office", "Khulna Office"];
+      const branchSet = new Set(standardOffices);
+      const companyUnits = [];
+      (directoryData.segments || []).forEach(function(s) {
+        if (String(s.company || "").toLowerCase() === company.toLowerCase()) {
+          const uName = s.unitName || s.name || "";
+          if (uName && !branchSet.has(uName)) {
+            branchSet.add(uName);
+            companyUnits.push(uName);
+          }
+        }
+      });
+      const allBranches = standardOffices.concat(companyUnits);
+
+      allBranches.forEach(function(bName) {
         const opt = document.createElement("option");
-        opt.value = seg.unitName;
-        opt.textContent = seg.unitName;
-        segSel.appendChild(opt);
+        opt.value = bName;
+        if (segList) segList.appendChild(opt);
       });
 
-      if (prevSeg && matchedSegments.some(function(s) { return s.unitName === prevSeg; })) {
+
+      if (prevSeg && allBranches.indexOf(prevSeg) !== -1) {
         segSel.value = prevSeg;
         onSegmentChange();
       }
@@ -914,20 +944,31 @@
       const unitName = document.getElementById("segmentSelect").value;
       const empSel = document.getElementById("employeeSelect");
       const prevEmp = empSel.value;
-      empSel.innerHTML = '<option value="">-- কর্মী সিলেক্ট করুন --</option>';
+
+      const empList = document.getElementById("employeeList");
+      if (empList) empList.innerHTML = "";
+      empSel.value = "";
       document.getElementById("empSlInput").value = "";
       document.getElementById("empDesigInput").value = "";
 
       if (!directoryData || !unitName) return;
 
-      const emps = (directoryData.employeesBySegment && directoryData.employeesBySegment[unitName]) || [];
+
+      const standardOffices = ["Dhaka Office", "Chittagong Office", "Khulna Office"];
+      let emps = [];
+      if (standardOffices.indexOf(unitName) !== -1) {
+        emps = directoryData.allOfficeEmployees || (directoryData.employeesBySegment && directoryData.employeesBySegment[unitName]) || [];
+      } else {
+        emps = (directoryData.employeesBySegment && directoryData.employeesBySegment[unitName]) || [];
+      }
       emps.forEach(function(emp) {
         const opt = document.createElement("option");
         opt.value = emp.name;
         opt.textContent = emp.label || (emp.sl + " - " + emp.name);
         opt.dataset.sl = emp.sl;
         opt.dataset.desig = emp.designation || "";
-        empSel.appendChild(opt);
+
+        if (empList) empList.appendChild(opt);
       });
 
       if (prevEmp && emps.some(function(e) { return e.name === prevEmp; })) {
@@ -937,15 +978,30 @@
     }
 
     function onEmployeeChange() {
-      const empSel = document.getElementById("employeeSelect");
-      const selected = empSel.options[empSel.selectedIndex];
-      if (!selected || !selected.value) {
+
+      const empVal = document.getElementById("employeeSelect").value.trim();
+      const unitName = document.getElementById("segmentSelect").value;
+      const standardOffices = ["Dhaka Office", "Chittagong Office", "Khulna Office"];
+      let emps = [];
+      if (directoryData && unitName) {
+        if (standardOffices.indexOf(unitName) !== -1) {
+          emps = directoryData.allOfficeEmployees || (directoryData.employeesBySegment && directoryData.employeesBySegment[unitName]) || [];
+        } else {
+          emps = (directoryData.employeesBySegment && directoryData.employeesBySegment[unitName]) || [];
+        }
+      }
+      const matchedEmp = emps.find(function(e) {
+        return e.name === empVal || (e.label && e.label === empVal) || (e.sl && (e.sl + " - " + e.name) === empVal);
+      });
+      if (!matchedEmp) {
         document.getElementById("empSlInput").value = "";
         document.getElementById("empDesigInput").value = "";
         return;
       }
-      document.getElementById("empSlInput").value = selected.dataset.sl || "";
-      document.getElementById("empDesigInput").value = selected.dataset.desig || "";
+
+      document.getElementById("empSlInput").value = matchedEmp.sl || "";
+
+      document.getElementById("empDesigInput").value = matchedEmp.designation || "";
     }
 
     // Dynamic Expense Row Builder
@@ -1201,7 +1257,16 @@
       const empSl = document.getElementById("empSlInput").value;
       const designation = document.getElementById("empDesigInput").value.trim();
       const voucherDate = document.getElementById("voucherDate").value;
+
       const overallParticular = document.getElementById("overallParticular").value.trim();
+
+      const vYear = parseInt((voucherDate || "").split("-")[0], 10);
+      if (isNaN(vYear) || vYear < 2020 || vYear > 2035) {
+        showAlert("error", "ভাউচারের তারিখ অবশ্যই ২০২০ থেকে ২০৩৫ সালের মধ্যে হতে হবে।");
+        const vDateEl = document.getElementById("voucherDate");
+        if (vDateEl) { vDateEl.focus(); }
+        return;
+      }
 
       if (!company || !unitName || !empName) {
         showAlert("error", "অনুগ্রহ করে কোম্পানি, শাখা/ইউনিট এবং কর্মীর নাম সিলেক্ট করুন।");
