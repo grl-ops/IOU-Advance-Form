@@ -493,7 +493,8 @@
           <div class="field">
             <label for="employeeSelect">কর্মীর নাম ও আইডি (Employee) <span class="req">*</span></label>
 
-            <input type="text" id="employeeSelect" list="employeeList" autocomplete="off" placeholder="-- কর্মীর নাম সিলেক্ট / টাইপ করুন --" required onchange="onEmployeeChange()">
+
+<input type="text" id="employeeSelect" list="employeeList" autocomplete="off" placeholder="-- কর্মীর নাম সিলেক্ট / টাইপ করুন --" required oninput="onEmployeeChange()" onchange="onEmployeeChange()">
 
             <datalist id="employeeList"></datalist>
           </div>
@@ -918,7 +919,10 @@
       const companyUnits = [];
       (directoryData.segments || []).forEach(function(s) {
         if (String(s.company || "").toLowerCase() === company.toLowerCase()) {
+
+          if (s.isOfficeBranch) return;
           const uName = s.unitName || s.name || "";
+          if (!/d\.b\.|m\.v\.|barge|vessel|ship|mssl-1/i.test(uName)) return;
           if (uName && !branchSet.has(uName)) {
             branchSet.add(uName);
             companyUnits.push(uName);
@@ -1253,7 +1257,8 @@
 
       const company = document.getElementById("companySelect").value;
       const unitName = document.getElementById("segmentSelect").value;
-      const empName = document.getElementById("employeeSelect").value;
+
+      const empName = document.getElementById("employeeSelect").value.replace(/^\d+\s*-\s*/, "").trim();
       const empSl = document.getElementById("empSlInput").value;
       const designation = document.getElementById("empDesigInput").value.trim();
       const voucherDate = document.getElementById("voucherDate").value;
